@@ -4107,9 +4107,16 @@ window.synchroniserCommandesAvecSupabase = async function () {
                         typeof ligne.donnees === "object"
                     ) {
                         commandesDistantes.push({
-                            ...ligne.donnees,
-                            id: String(ligne.id)
-                        });
+    ...ligne.donnees,
+    id: String(ligne.id),
+
+    // Le numéro de Supabase est la référence officielle.
+    numeroCommande: String(
+        ligne.numero_commande ||
+        ligne.donnees.numeroCommande ||
+        ""
+    )
+});
 
                     } else {
                         commandesDistantes.push({
