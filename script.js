@@ -986,23 +986,15 @@ function obtenirProchainNumeroCommande() {
     const annee = new Date().getFullYear();
     const prefixe = `CB-${annee}-`;
 
-    const numerosUtilises = new Set(
-        commandes
-            .map(c => String(c.numeroCommande || ""))
-            .filter(numero => numero.startsWith(prefixe))
-    );
+    const numerosExistants = commandes
+        .map(commande => String(commande.numeroCommande || ""))
+        .filter(numero => numero.startsWith(prefixe))
+        .map(numero => Number(numero.slice(prefixe.length)))
+        .filter(numero => Number.isInteger(numero) && numero > 0);
 
-    let numero = 1;
+    const prochainNumero = Math.max(0, ...numerosExistants) + 1;
 
-    while (
-        numerosUtilises.has(
-            prefixe + String(numero).padStart(4, "0")
-        )
-    ) {
-        numero++;
-    }
-
-    return prefixe + String(numero).padStart(4, "0");
+    return prefixe + String(prochainNumero).padStart(4, "0");
 }
 /* =========================================================
    CALCULS
@@ -1860,6 +1852,54 @@ if (publicationAssociee) {
         behavior: "smooth",
         block: "start"
     });
+}
+
+/* =========================================================
+   SYNCHRONISATION DES NUMÉROS AVEC SUPABASE
+========================================================= */
+
+async function synchroniserNumerosCommandesSupabase(commandesAMettreAJour) {
+
+    const client = window.clientSupabase;
+
+    if (!client || !navigator.onLine) {
+        throw new Error("Connexion à Supabase indisponible.");
+    }
+
+    const { data: sessionData, error: sessionError } =
+        await client.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const utilisateur = sessionData.session?.user;
+
+    if (!utilisateur) {
+        throw new Error("Utilisateur non connecté.");
+    }
+
+    for (const commande of commandesAMettreAJour) {
+
+        const { data, error } = await client
+            .from("commandes")
+            .update({
+                numero_commande: commande.numeroCommande,
+                donnees: commande
+            })
+            .eq("id", String(commande.id))
+            .eq("user_id", utilisateur.id)
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data || data.length !== 1) {
+            throw new Error(
+                "La synchronisation du numéro de la commande " +
+                commande.id + " n'a pas été confirmée."
+            );
+        }
+    }
+
+    return true;
 }
 
 /* =========================================================
