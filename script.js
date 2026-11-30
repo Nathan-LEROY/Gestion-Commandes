@@ -609,13 +609,13 @@ function genererNumeroCommande() {
 
     const numerosExistants = commandes
         .map(c => String(c.numeroCommande || ""))
-        .filter(n => n.startsWith(prefixe))
-        .map(n => Number(n.slice(prefixe.length)))
-        .filter(n => Number.isInteger(n) && n > 0);
+        .filter(numero => numero.startsWith(prefixe))
+        .map(numero => Number(numero.slice(prefixe.length)))
+        .filter(numero => Number.isInteger(numero) && numero > 0);
 
     const prochainNumero = Math.max(0, ...numerosExistants) + 1;
 
-    return prefixe + String(prochainNumero).padStart(5, "0");
+    return prefixe + String(prochainNumero).padStart(4, "0");
 }
 
 numeroCommande.readOnly = true;
