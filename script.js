@@ -1020,6 +1020,7 @@ function calculerTotalEtiquette(commande) {
     );
 }
 
+
 function recalculerFormulaire() {
     const quantite = Math.max(0, nombre(nombreProduit?.value));
     const prix = Math.max(0, nombre(prixProduit?.value));
@@ -1030,6 +1031,15 @@ function recalculerFormulaire() {
 
     definirTexte(totalProduit, formaterMontant(total));
     definirTexte(resteCharge, formaterMontant(reste));
+
+    // Actualiser le prochain numéro si le formulaire n'est pas en modification.
+    if (
+        numeroCommande &&
+        typeof commandeEnCoursModification !== "undefined" &&
+        !commandeEnCoursModification
+    ) {
+        numeroCommande.value = obtenirProchainNumeroCommande();
+    }
 }
 /* =========================================================
    STATISTIQUES
@@ -1929,9 +1939,7 @@ async function supprimerCommande(id) {
         return;
     }
 
-    // Conserver une copie pour pouvoir restaurer la commande.
-    const commandesAvantSuppression = [...commandes];
-   let suppressionConfirmee = false;
+      let suppressionConfirmee = false;
     try {
 
         const { data: sessionData, error: sessionError } =
@@ -1995,9 +2003,12 @@ if (!sauvegardeReussie) {
 
         afficherCommandes();
 
-        if (commandeEnCoursModification === id) {
-            reinitialiserFormulaire();
-        }
+// Actualiser le prochain numéro disponible.
+recalculerFormulaire();
+
+if (commandeEnCoursModification === id) {
+    reinitialiserFormulaire();
+}
 
         alert("Commande supprimée de Supabase et enregistrée dans IndexedDB.");
 
