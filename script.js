@@ -1931,7 +1931,7 @@ async function supprimerCommande(id) {
 
     // Conserver une copie pour pouvoir restaurer la commande.
     const commandesAvantSuppression = [...commandes];
-
+   let suppressionConfirmee = false;
     try {
 
         const { data: sessionData, error: sessionError } =
@@ -1963,7 +1963,7 @@ async function supprimerCommande(id) {
             );
             return;
         }
-
+           suppressionConfirmee = true;
         // Supabase a confirmé la suppression.
         commandes = commandes.filter(
             c => String(c.id) !== String(id)
@@ -1971,25 +1971,27 @@ async function supprimerCommande(id) {
 
         selectionImpression.delete(id);
 
-        renumeroterCommandes();
+        // Renuméroter les commandes restantes.
+const commandesRenumerotees = renumeroterCommandes();
+
+// Synchroniser les nouveaux numéros avec Supabase.
+await synchroniserNumerosCommandesSupabase(commandesRenumerotees);
 
         // Enregistrer le nouvel état dans IndexedDB.
         const sauvegardeReussie = await sauvegarderCommandes();
+       
+if (!sauvegardeReussie) {
 
-        if (!sauvegardeReussie) {
+    afficherCommandes();
 
-            // Restaurer la liste en mémoire.
-            commandes = commandesAvantSuppression;
+    alert(
+        "La commande a été supprimée de Supabase et les numéros ont été synchronisés, " +
+        "mais IndexedDB n'a pas confirmé l'enregistrement. " +
+        "Ne supprime aucune autre commande. Une vérification est nécessaire."
+    );
 
-            afficherCommandes();
-
-            alert(
-                "Supabase a supprimé la commande, mais IndexedDB n'a pas confirmé l'enregistrement. " +
-                "Ne supprime rien d'autre. Une vérification de synchronisation est nécessaire."
-            );
-
-            return;
-        }
+    return;
+}
 
         afficherCommandes();
 
@@ -1999,17 +2001,24 @@ async function supprimerCommande(id) {
 
         alert("Commande supprimée de Supabase et enregistrée dans IndexedDB.");
 
+    
     } catch (erreur) {
 
         console.error("Erreur de suppression :", erreur);
 
-        alert(
-            "La suppression n'a pas pu être confirmée sur Supabase. " +
-            "Vérifie ta connexion et réessaie."
-        );
+        if (suppressionConfirmee) {
+            alert(
+                "La commande a été supprimée, mais la renumérotation n'a pas pu être entièrement synchronisée. " +
+                "Ne supprime aucune autre commande. Une vérification de synchronisation est nécessaire."
+            );
+        } else {
+            alert(
+                "La suppression n'a pas pu être confirmée sur Supabase. " +
+                "Vérifie ta connexion et réessaie."
+            );
+        }
     }
 }
-
 
 /* =========================================================
    ENREGISTREMENT
