@@ -953,21 +953,32 @@ function renumeroterCommandes(annee = new Date().getFullYear()) {
 
     const prefixe = `CB-${annee}-`;
 
-    // Garder uniquement les commandes de cette année
+    // Sélectionner les commandes de cette année
     const commandesAnnee = commandes
-        .filter(c => String(c.numeroCommande || "").startsWith(prefixe))
-        .sort((a, b) => {
-            const dateA = new Date(a.dateCreation || 0).getTime();
-            const dateB = new Date(b.dateCreation || 0).getTime();
+        .filter(commande => {
+            const dateReference = commande.dateCreation
+                ? new Date(commande.dateCreation)
+                : null;
 
-            return dateA - dateB || String(a.id).localeCompare(String(b.id));
+            return dateReference &&
+                !isNaN(dateReference.getTime()) &&
+                dateReference.getFullYear() === annee;
+        })
+        .sort((a, b) => {
+            const dateA = new Date(a.dateCreation).getTime();
+            const dateB = new Date(b.dateCreation).getTime();
+
+            return dateA - dateB ||
+                String(a.id).localeCompare(String(b.id));
         });
 
-    // Réattribuer les numéros sans interruption
+    // Attribuer une numérotation continue
     commandesAnnee.forEach((commande, index) => {
         commande.numeroCommande =
             prefixe + String(index + 1).padStart(4, "0");
     });
+
+    return commandesAnnee;
 }
 
 function obtenirProchainNumeroCommande() {
